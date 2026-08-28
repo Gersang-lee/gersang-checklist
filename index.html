@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0e0c">
+  <meta name="description" content="거상 일일 숙제를 간편하게 기록하는 로컬 체크리스트">
+  <title>거상 일일 숙제 기록</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="거상 일일 숙제 홈">
+        <img class="title-logo" src="title-logo.png" alt="거상 숙제">
+      </a>
+      <div class="header-tools">
+        <div class="month-end-alert" id="monthEndAlert" role="status" hidden>
+          <span class="month-end-icon" aria-hidden="true">!</span>
+          <span id="monthEndMessage"></span>
+        </div>
+        <div class="today-pill"><span class="status-dot" aria-hidden="true"></span><span id="todayLabel">오늘</span></div>
+      </div>
+    </header>
+    <nav class="view-tabs" aria-label="화면 선택">
+      <button class="view-tab is-active" type="button" data-view="today" aria-pressed="true">오늘</button>
+      <button class="view-tab" type="button" data-view="history" aria-pressed="false">기록</button>
+      <button class="view-tab" type="button" data-view="notice" aria-pressed="false">주의</button>
+    </nav>
+
+    <main id="todayView">
+      <section class="task-section" aria-label="숙제 목록">
+        <div class="task-groups-layout">
+        <section class="task-group daily-group" id="dailyGroup" aria-labelledby="dailyHeading">
+          <div class="group-heading">
+            <div><span class="group-badge">매일</span><h2 id="dailyHeading">일일 숙제</h2></div>
+            <div class="group-heading-actions"><p>매일 자정 초기화</p><button class="group-add-button" type="button" data-add-type="daily">+ 일일 숙제 추가</button></div>
+          </div>
+          <div class="group-body">
+            <div class="task-list" id="dailyTaskList" aria-live="polite"></div>
+            <div class="empty-state compact-empty" id="dailyEmpty" hidden><h3>등록된 숙제가 없어요</h3><p>편집 모드에서 숙제를 추가하세요.</p></div>
+          </div>
+        </section>
+
+        <section class="task-group weekly-group" id="weeklyGroup" aria-labelledby="weeklyHeading">
+          <div class="group-heading">
+            <div><span class="group-badge">매주</span><h2 id="weeklyHeading">주간 숙제</h2></div>
+            <div class="group-heading-actions"><p>월요일 자정 초기화</p><button class="group-add-button" type="button" data-add-type="weekly">+ 주간 숙제 추가</button></div>
+          </div>
+          <div class="group-body">
+            <div class="task-list" id="weeklyTaskList" aria-live="polite"></div>
+            <div class="empty-state compact-empty" id="weeklyEmpty" hidden><h3>등록된 주간 숙제가 없어요</h3><p>직접 추가에서 주간 숙제를 등록할 수 있습니다.</p></div>
+          </div>
+        </section>
+        </div>
+      </section>
+    </main>
+
+    <main class="history-view" id="historyView" hidden>
+      <div class="history-list" id="historyList"></div>
+      <div class="empty-state" id="historyEmpty" hidden><h3>아직 기록이 없어요</h3><p>오늘 숙제를 체크하면 이곳에 자동으로 기록됩니다.</p></div>
+    </main>
+
+    <main class="notice-view" id="noticeView" hidden>
+      <section class="notice-card" aria-labelledby="noticeTitle">
+        <div class="notice-icon" aria-hidden="true">!</div>
+        <div>
+          <h1 id="noticeTitle">데이터 저장 안내</h1>
+          <ul>
+            <li>숙제와 기록은 현재 브라우저의 <code>localStorage</code>에만 저장됩니다.</li>
+            <li>입력한 데이터는 서버나 외부 서비스로 전송되지 않습니다.</li>
+            <li>다른 PC, 휴대폰 또는 다른 브라우저와 자동으로 동기화되지 않습니다.</li>
+            <li>브라우저 데이터나 사이트 데이터를 삭제하면 모든 숙제와 기록이 사라질 수 있습니다.</li>
+            <li>시크릿·비공개 모드에서는 창을 닫을 때 데이터가 삭제될 수 있습니다.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <div class="edit-mode-tools">
+    <button class="edit-mode-fab" id="editModeButton" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/></svg>
+      <span>목록 편집</span>
+    </button>
+  </div>
+
+  <dialog class="task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
+    <form id="taskForm" method="dialog">
+      <div class="dialog-header">
+        <div>
+          <h2 id="dialogTitle">숙제 추가</h2>
+        </div>
+        <button class="icon-button close-button" type="button" aria-label="창 닫기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <input id="taskId" type="hidden">
+      <div class="type-field">
+        <label for="taskType">반복 주기</label>
+        <select id="taskType" name="taskType"><option value="daily">일일 숙제</option><option value="weekly">주간 숙제</option></select>
+      </div>
+      <label for="taskName">숙제명 <span>*</span></label>
+      <input id="taskName" name="taskName" type="text" maxlength="40" placeholder="예: 상단 행수, 일일 퀘스트" required autocomplete="off">
+      <div class="dialog-actions">
+        <button class="secondary-button cancel-button" type="button">취소</button>
+        <button class="primary-button submit-button" type="submit">저장하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="confirm-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+    </div>
+    <h2 id="confirmTitle">숙제를 삭제할까요?</h2>
+    <p>삭제한 숙제는 다시 복구할 수 없습니다.</p>
+    <div class="dialog-actions">
+      <button class="secondary-button confirm-cancel" type="button">취소</button>
+      <button class="danger-button confirm-delete" type="button">삭제하기</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+    <span>저장되었습니다.</span>
+  </div>
+
+  <template id="taskTemplate">
+    <article class="task-item">
+      <button class="drag-handle" type="button" draggable="true" aria-label="드래그하여 순서 변경" title="드래그하여 순서 변경">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="6" r="1"/><circle cx="16" cy="6" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/><circle cx="8" cy="18" r="1"/><circle cx="16" cy="18" r="1"/></svg>
+      </button>
+      <div class="task-content">
+        <h3></h3>
+      </div>
+      <div class="client-checks">
+        <button class="task-check" type="button" data-client="1"><span>1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <button class="task-check" type="button" data-client="2"><span>2</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <button class="task-check" type="button" data-client="3"><span>3</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+      </div>
+      <div class="task-actions">
+        <button class="active-toggle-button" type="button">비활성</button>
+        <button class="icon-button edit-button" type="button" aria-label="숙제 수정">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/></svg>
+        </button>
+        <button class="icon-button delete-button" type="button" aria-label="숙제 삭제">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+        </button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
